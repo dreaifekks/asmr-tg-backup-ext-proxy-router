@@ -1,0 +1,31 @@
+fail_closed = true
+route_failure_cooldown_seconds = 60
+
+[static]
+socks5_host = "127.0.0.1"
+socks5_port = 7891
+
+[scopes]
+"origin.resolve" = "direct"
+"source.notification" = "direct"
+"source.discovery" = "direct"
+"media.probe" = "direct"
+"media.download" = "direct"
+"telegram.control.receive" = "direct"
+"telegram.control.send" = "direct"
+"telegram.delivery.bot_api" = "direct"
+"telegram.delivery.mtproto" = "direct"
+
+# Change only the operations that should use the proxy to "proxy". For a
+# typical media-only setup, opt in both media.probe and media.download.
+
+# Instead of [static], a Clash-compatible subscription can be managed by
+# Mihomo. Keep the URL in a private environment file.
+# [mihomo]
+# enabled = true
+# binary = "mihomo"
+# subscription_url_env = "ASMR_PROXY_SUBSCRIPTION_URL"
+# listen_host = "127.0.0.1"
+# listen_port = 17891
+# refresh_seconds = 3600
+# health_check_seconds = 300
