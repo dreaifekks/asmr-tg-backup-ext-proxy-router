@@ -14,9 +14,20 @@ node for new connections.
 ## Install and enable
 
 ```bash
-python -m pip install \
-  git+https://github.com/dreaifekks/asmr-tg-backup-ext-proxy-router.git@v0.1.0
+asmr-tg-backup extensions enable proxy-router
 ```
+
+The trusted core command installs the extension into the current pipx/virtual
+environment, asks only for the proxy source, endpoint, and routing preset,
+writes a private config, validates the complete runtime, and safely restarts a
+matching managed service. The defaults are local SOCKS5 at
+`127.0.0.1:7891` with proxy routing only for media probes and downloads.
+
+For a container or another build-time-managed environment, install
+`asmr-tg-backup-ext-proxy-router==0.2.0` in the image and then run the same
+enable command to create the private runtime configuration.
+
+The following manual configuration remains available for advanced deployments.
 
 Keep the plugin config outside the repository, for example
 `~/.config/asmr-tg-backup/proxy.toml`, then reference it from the core config:
@@ -126,7 +137,7 @@ automatic `url-test` node selection.
 ## Compatibility
 
 - Extension API level: 1
-- Core: `asmr-tg-backup >=0.5,<0.6`
+- Core: `asmr-tg-backup >=0.6,<0.7`
 - Python: 3.11 or newer
 - Optional subscription backend: Mihomo
 

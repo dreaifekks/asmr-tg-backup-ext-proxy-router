@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "asmr-tg-backup-ext-proxy-router"
-version = "0.1.0"
+version = "0.2.0"
 description = "Scoped SOCKS/HTTP and Mihomo subscription routing for asmr-tg-backup."
 readme = "README.md"
 license = "Apache-2.0"
@@ -12,7 +12,7 @@ license-files = ["LICENSE"]
 authors = [{name = "dreaife"}]
 requires-python = ">=3.11"
 dependencies = [
-    "asmr-tg-backup>=0.5,<0.6",
+    "asmr-tg-backup>=0.6,<0.7",
     "urllib3[socks]>=2.2,<3",
 ]
 
@@ -22,6 +22,9 @@ Issues = "https://github.com/dreaifekks/asmr-tg-backup-ext-proxy-router/issues"
 
 [project.entry-points."asmr_tg_backup.extensions"]
 "dreaife.proxy-router" = "asmr_tg_proxy_router:create_extension"
+
+[project.entry-points."asmr_tg_backup.extension_setups"]
+"dreaife.proxy-router" = "asmr_tg_proxy_router.setup:create_configurator"
 
 [tool.setuptools.packages.find]
 where = ["src"]

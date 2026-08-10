@@ -15,7 +15,7 @@ from .transport import ProxyHttpTransport
 class ProxyRouterExtension:
     manifest = ExtensionManifest(
         id="dreaife.proxy-router",
-        version="0.1.0",
+        version="0.2.0",
         api_level=1,
         capabilities=frozenset({"connection-policy", "http-transport"}),
     )

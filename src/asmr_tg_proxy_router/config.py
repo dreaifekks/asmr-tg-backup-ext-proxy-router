@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import os
 from pathlib import Path
 from typing import Any
@@ -27,7 +27,7 @@ SUPPORTED_SCOPES = frozenset(
 class MihomoConfig:
     enabled: bool = False
     binary: str = "mihomo"
-    subscription_url: str = ""
+    subscription_url: str = field(default="", repr=False)
     listen_host: str = "127.0.0.1"
     listen_port: int = 17891
     refresh_seconds: int = 3600
@@ -38,7 +38,7 @@ class MihomoConfig:
 
 @dataclass(frozen=True)
 class ProxyRouterConfig:
-    routes: tuple[str, ...]
+    routes: tuple[str, ...] = field(repr=False)
     scopes: Mapping[str, str]
     fail_closed: bool
     route_failure_cooldown_seconds: int
@@ -78,7 +78,9 @@ def load_proxy_config(raw: Mapping[str, Any]) -> ProxyRouterConfig:
         raise ValueError("scopes must be a table")
     scopes = {scope: "direct" for scope in SUPPORTED_SCOPES}
     for key, value in scopes_raw.items():
-        scope = str(key).strip().replace("_", ".")
+        scope = str(key).strip()
+        if scope not in SUPPORTED_SCOPES:
+            scope = scope.replace("_", ".")
         if scope not in SUPPORTED_SCOPES:
             raise ValueError(f"unsupported network scope: {key!r}")
         mode = str(value).strip().lower()

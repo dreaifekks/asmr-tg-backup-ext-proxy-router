@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 - 2026-08-10
+
+- Add a separate setup entry point used by the core's one-command trusted
+  extension flow, with SOCKS5, HTTP/SOCKS URL, and hidden Mihomo subscription
+  choices plus media, source-and-media, and all-scope presets.
+- Redact routes and subscription URLs from configuration representations and
+  preserve the literal `telegram.delivery.bot_api` scope name.
+
 ## 0.1.0 - 2026-08-09
 
 - Add opt-in, per-scope direct, inherited, or proxy routing.

@@ -14,6 +14,20 @@ from asmr_tg_proxy_router.policy import RoutePoolPolicy, RouteUnavailable
 
 
 class ProxyConfigTest(unittest.TestCase):
+    def test_scope_names_with_underscores_are_not_rewritten(self):
+        config = load_proxy_config(
+            {
+                "routes": ["socks5h://127.0.0.1:7891"],
+                "scopes": {
+                    "telegram.delivery.bot_api": "proxy",
+                    "telegram.delivery.mtproto": "proxy",
+                },
+            }
+        )
+
+        self.assertEqual(config.scopes["telegram.delivery.bot_api"], "proxy")
+        self.assertEqual(config.scopes["telegram.delivery.mtproto"], "proxy")
+
     def test_static_socks_port_and_independent_scopes(self):
         config = load_proxy_config(
             {
@@ -129,6 +143,29 @@ class MihomoGatewayTest(unittest.TestCase):
         self.assertIn("type: url-test", rendered)
         self.assertIn("MATCH,ASMR-AUTO", rendered)
         self.assertIn("17991", rendered)
+
+    def test_startup_log_detail_redacts_subscription_url(self):
+        subscription = "https://example.test/private?token=secret"
+        config = load_proxy_config(
+            {
+                "mihomo": {
+                    "enabled": True,
+                    "subscription_url": subscription,
+                }
+            }
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            gateway = MihomoGateway(config.mihomo, Path(tmp))
+            gateway.log_path.write_text(
+                f"could not load {subscription}\n",
+                encoding="utf-8",
+            )
+
+            detail = gateway._redacted_log_tail()
+
+        self.assertNotIn(subscription, detail)
+        self.assertNotIn("token=secret", detail)
+        self.assertIn("<redacted-subscription-url>", detail)
 
 
 class ExtensionRegistrationTest(unittest.TestCase):

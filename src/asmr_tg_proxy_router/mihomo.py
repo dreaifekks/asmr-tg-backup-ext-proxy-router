@@ -48,7 +48,7 @@ class MihomoGateway:
         deadline = time.monotonic() + self.config.startup_timeout_seconds
         while time.monotonic() < deadline:
             if self.process.poll() is not None:
-                detail = self._log_tail()
+                detail = self._redacted_log_tail()
                 self._close_log()
                 raise RuntimeError(
                     f"Mihomo exited during startup: {detail[-500:]}"
@@ -89,6 +89,13 @@ class MihomoGateway:
             return self.log_path.read_text(encoding="utf-8", errors="replace")[-2000:]
         except OSError:
             return ""
+
+    def _redacted_log_tail(self) -> str:
+        detail = self._log_tail()
+        subscription_url = self.config.subscription_url
+        if subscription_url:
+            detail = detail.replace(subscription_url, "<redacted-subscription-url>")
+        return detail
 
     def _close_log(self) -> None:
         handle = self._log_handle
