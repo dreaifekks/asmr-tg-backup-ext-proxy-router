@@ -13,6 +13,8 @@ node for new connections.
 
 ## Install and enable
 
+For scope-only routing, use the core's setup wizard:
+
 ```bash
 asmr-tg-backup extensions enable proxy-router
 ```
@@ -27,7 +29,12 @@ For a container or another build-time-managed environment, install
 `asmr-tg-backup-ext-proxy-router==0.2.0` in the image and then run the same
 enable command to create the private runtime configuration.
 
-The following manual configuration remains available for advanced deployments.
+### Manual installation for provider filtering
+
+**Version 0.2.0 silently ignores `proxy_providers`.** Core 0.6.11 pins that
+version in its trusted catalog. Install the 0.2.1 wheel in the core environment
+and enable it manually as shown below. Running `extensions enable proxy-router`
+again can reinstall 0.2.0, even when the extension is already enabled.
 
 Keep the plugin config outside the repository, for example
 `~/.config/asmr-tg-backup/proxy.toml`, then reference it from the core config:
@@ -41,7 +48,9 @@ required = true
 config_file = "proxy.toml"
 ```
 
-Run `asmr-tg-backup extensions doctor` before restarting the service.
+Check the installed version with `asmr-tg-backup extensions list`, then run
+`asmr-tg-backup extensions doctor` before restarting the service. Doctor checks
+runtime health and API compatibility, so it can also pass with an older wheel.
 
 ## Static SOCKS5 or HTTP proxy
 
@@ -86,8 +95,32 @@ on implicitly. Each scope accepts `direct`, `inherit`, or `proxy`:
 | `telegram.delivery.bot_api` | Bot API media upload through curl |
 | `telegram.delivery.mtproto` | One persistent Telethon connection |
 
-With `fail_closed = true`, a proxy-scoped operation never silently falls back
-to the direct network.
+### Limit proxy routing to specific providers
+
+To use one fixed proxy for YouTube, set `proxy_providers` above all TOML tables:
+
+```toml
+proxy_providers = ["youtube"]
+routes = ["socks5h://127.0.0.1:7891"]
+fail_closed = true
+
+[scopes]
+"origin.resolve" = "proxy"
+"source.notification" = "proxy"
+"source.discovery" = "proxy"
+"media.probe" = "proxy"
+"media.download" = "proxy"
+```
+
+Only `proxy` scopes consult the list. Twitch, Niconico and requests without
+a provider inherit the process environment and skip the pool and its cooldown.
+Telegram scopes default to `direct`. Explicit `direct` and `inherit` rules stay
+unchanged. Avoid setting the same proxy globally if it must be YouTube-only.
+
+Omit the list to keep scope-only routing. If present, it must be a non-empty
+array of non-blank strings. IDs match exactly after trimming and lowercasing.
+With `fail_closed = true`, matching requests fail if no route is available.
+The startup health check still requires a reachable endpoint.
 
 ## Clash-compatible subscription through Mihomo
 

@@ -1,5 +1,7 @@
 fail_closed = true
 route_failure_cooldown_seconds = 60
+# Optional since 0.2.1. Other providers inherit the environment on proxy scopes.
+# proxy_providers = ["youtube"]
 
 [static]
 socks5_host = "127.0.0.1"

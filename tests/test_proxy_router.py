@@ -44,6 +44,16 @@ class ProxyConfigTest(unittest.TestCase):
         self.assertEqual(config.scopes["media.probe"], "direct")
         self.assertEqual(config.scopes["telegram.control.receive"], "direct")
 
+    def test_proxy_providers_requires_a_nonempty_list_of_nonblank_strings(self):
+        invalid: tuple[object, ...] = (
+            None, "youtube", False, {}, [], [""], ["  "], ["youtube", 1]
+        )
+        for value in invalid:
+            with self.subTest(value=value), self.assertRaisesRegex(
+                ValueError, "proxy_providers"
+            ):
+                load_proxy_config({"proxy_providers": value})
+
     def test_proxy_scope_requires_a_route(self):
         with self.assertRaisesRegex(ValueError, "at least one route"):
             load_proxy_config({"scopes": {"media.download": "proxy"}})
@@ -61,6 +71,117 @@ class ProxyConfigTest(unittest.TestCase):
 
 
 class RoutePoolPolicyTest(unittest.TestCase):
+    def test_proxy_providers_limit_source_and_media_scopes(self):
+        scopes = {
+            "origin.resolve": "proxy",
+            "source.notification": "proxy",
+            "source.discovery": "proxy",
+            "media.probe": "proxy",
+            "media.download": "proxy",
+        }
+        endpoint = "socks5h://127.0.0.1:7891"
+        config = load_proxy_config(
+            {"routes": [endpoint], "scopes": scopes, "proxy_providers": ["youtube"]}
+        )
+        policy = RoutePoolPolicy(config)
+
+        for scope in scopes:
+            with self.subTest(scope=scope):
+                lease = policy.acquire(RouteRequest(scope=scope, provider="youtube"))
+                self.assertEqual(lease.mode, "proxy")
+                self.assertEqual(lease.proxy_url, endpoint)
+            for provider in ("twitch", "niconico", None, ""):
+                with self.subTest(scope=scope, provider=provider):
+                    lease = policy.acquire(RouteRequest(scope=scope, provider=provider))
+                    self.assertEqual(lease.mode, "inherit")
+                    self.assertIsNone(lease.proxy_url)
+
+        for scope in (
+            "telegram.control.receive",
+            "telegram.control.send",
+            "telegram.delivery.bot_api",
+            "telegram.delivery.mtproto",
+        ):
+            with self.subTest(scope=scope):
+                self.assertEqual(policy.acquire(RouteRequest(scope)).mode, "direct")
+
+    def test_unlisted_provider_does_not_advance_the_pool(self):
+        config = load_proxy_config(
+            {
+                "routes": ["http://127.0.0.1:7890", "http://127.0.0.1:7891"],
+                "scopes": {"media.download": "proxy"},
+                "proxy_providers": [" YouTube ", "custom"],
+            }
+        )
+        policy = RoutePoolPolicy(config)
+        first = policy.acquire(RouteRequest("media.download", provider="youtube"))
+        other = policy.acquire(RouteRequest("media.download", provider="youtube-extra"))
+        second = policy.acquire(RouteRequest("media.download", provider=" CUSTOM "))
+
+        self.assertEqual(other.mode, "inherit")
+        self.assertEqual((first.mode, second.mode), ("proxy", "proxy"))
+        self.assertNotEqual(first.route_id, second.route_id)
+
+    def test_proxy_providers_preserve_direct_and_inherit(self):
+        config = load_proxy_config(
+            {
+                "proxy_providers": ["youtube"],
+                "scopes": {"media.probe": "inherit", "media.download": "direct"},
+            }
+        )
+        policy = RoutePoolPolicy(config)
+
+        for provider in ("youtube", "twitch", None):
+            with self.subTest(provider=provider):
+                probe = policy.acquire(RouteRequest("media.probe", provider=provider))
+                download = policy.acquire(
+                    RouteRequest("media.download", provider=provider)
+                )
+                self.assertEqual(probe.mode, "inherit")
+                self.assertEqual(download.mode, "direct")
+
+    def test_omitting_proxy_providers_keeps_scope_only_routing(self):
+        config = load_proxy_config(
+            {
+                "routes": ["socks5h://127.0.0.1:7891"],
+                "scopes": {"media.download": "proxy"},
+            }
+        )
+        policy = RoutePoolPolicy(config)
+
+        for provider in ("youtube", "twitch", "niconico", None):
+            with self.subTest(provider=provider):
+                request = RouteRequest("media.download", provider=provider)
+                self.assertEqual(policy.acquire(request).mode, "proxy")
+
+    def test_cooldown_only_affects_matching_providers(self):
+        for fail_closed in (True, False):
+            with self.subTest(fail_closed=fail_closed):
+                config = load_proxy_config(
+                    {
+                        "routes": ["http://127.0.0.1:7890"],
+                        "scopes": {"media.probe": "proxy"},
+                        "proxy_providers": ["youtube"],
+                        "fail_closed": fail_closed,
+                    }
+                )
+                policy = RoutePoolPolicy(config)
+                youtube = RouteRequest("media.probe", provider="youtube")
+                policy.report(
+                    youtube,
+                    policy.acquire(youtube),
+                    RouteOutcome(success=False, elapsed_seconds=0.1),
+                )
+
+                for provider in ("twitch", "niconico", None):
+                    request = RouteRequest("media.probe", provider=provider)
+                    self.assertEqual(policy.acquire(request).mode, "inherit")
+                if fail_closed:
+                    with self.assertRaises(RouteUnavailable):
+                        policy.acquire(youtube)
+                else:
+                    self.assertEqual(policy.acquire(youtube).mode, "direct")
+
     def test_failed_route_rotates_to_the_next_candidate(self):
         config = load_proxy_config(
             {

@@ -43,6 +43,7 @@ class ProxyRouterConfig:
     fail_closed: bool
     route_failure_cooldown_seconds: int
     mihomo: MihomoConfig
+    proxy_providers: frozenset[str] | None = None
 
 
 def load_proxy_config(raw: Mapping[str, Any]) -> ProxyRouterConfig:
@@ -72,6 +73,17 @@ def load_proxy_config(raw: Mapping[str, Any]) -> ProxyRouterConfig:
             if not 1 <= port <= 65535:
                 raise ValueError("static.socks5_port must be between 1 and 65535")
             routes = (*routes, _validate_proxy_url(f"socks5h://{host}:{port}"))
+
+    proxy_providers = None
+    if "proxy_providers" in raw:
+        providers = raw["proxy_providers"]
+        if not isinstance(providers, list) or not providers or not all(
+            isinstance(item, str) and item.strip() for item in providers
+        ):
+            raise ValueError(
+                "proxy_providers must be a non-empty array of non-blank provider IDs"
+            )
+        proxy_providers = frozenset(item.strip().lower() for item in providers)
 
     scopes_raw = raw.get("scopes", {})
     if not isinstance(scopes_raw, dict):
@@ -104,6 +116,7 @@ def load_proxy_config(raw: Mapping[str, Any]) -> ProxyRouterConfig:
             int(raw.get("route_failure_cooldown_seconds", 60)),
         ),
         mihomo=mihomo,
+        proxy_providers=proxy_providers,
     )
 
 

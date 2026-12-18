@@ -43,7 +43,11 @@ class RoutePoolPolicy(ConnectionPolicy):
         mode = self.config.scopes.get(request.scope, "direct")
         if mode == "direct":
             return RouteLease(route_id="direct", mode="direct")
-        if mode == "inherit":
+        providers = self.config.proxy_providers
+        if mode == "inherit" or (
+            providers is not None
+            and (request.provider or "").strip().lower() not in providers
+        ):
             return RouteLease(route_id="environment", mode="inherit")
         now = time.monotonic()
         with self._lock:

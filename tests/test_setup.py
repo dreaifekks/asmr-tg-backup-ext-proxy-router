@@ -50,7 +50,7 @@ class FakePrompts:
 
 class ProxyRouterVersionTest(unittest.TestCase):
     def test_distribution_and_runtime_versions_match(self):
-        self.assertEqual(__version__, "0.2.0")
+        self.assertEqual(__version__, "0.2.1")
         self.assertEqual(ProxyRouterExtension.manifest.version, __version__)
 
 
@@ -150,6 +150,7 @@ class ProxyRouterSetupTest(unittest.TestCase):
 
     def test_existing_config_is_returned_without_questions(self):
         existing = {
+            "proxy_providers": ["youtube"],
             "routes": ["socks5h://127.0.0.1:7891"],
             "scopes": {"media.download": "proxy"},
         }

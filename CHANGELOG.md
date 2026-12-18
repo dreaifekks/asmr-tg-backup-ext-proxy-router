@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 - 2026-12-18
+
+- Add optional `proxy_providers` for proxy scopes. Unlisted or missing providers
+  inherit the environment without using the proxy pool. Omit the list to keep
+  scope-only routing.
+
 ## 0.2.0 - 2026-08-10
 
 - Add a separate setup entry point used by the core's one-command trusted
